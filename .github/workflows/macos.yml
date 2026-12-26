@@ -1,0 +1,19 @@
+name: Apple Silicon build
+on:
+  push:
+    branches: [feature/comet-arcade]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash Build.command
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Comet-Arcade
+          path: dist/Comet-Arcade-arm64.zip

@@ -1,0 +1,164 @@
+#ifdef CROSS
+#import "API.h"
+#else
+#import <Cocoa/Cocoa.h>
+#endif
+#include <time.h>
+#include "game.h"
+static Game game;
+static int state,best; // ready, running, paused, hit
+static NSTimer *timer;
+static double stamp;
+static NSWindow *window;
+static NSView *screen,*strip;
+static NSRect rect(double x,double y,double w,double h){return (NSRect){{x,y},{w,h}};}
+static NSColor *ink(int c){
+ static NSColor *palette[64]; static int keys[64]; int i=(c^(c>>8))&63;
+ if(palette[i] && keys[i]==c)return palette[i]; keys[i]=c;
+ return palette[i]=[NSColor colorWithSRGBRed:(c>>16)/255. green:((c>>8)&255)/255. blue:(c&255)/255. alpha:1];
+}
+static void box(double x,double y,double w,double h,int c){
+ [ink(c) setFill]; [NSBezierPath fillRect:rect(x,y,w,h)];
+}
+static void pill(double x,double y,double w,double h,double r,int c){
+ [ink(c) setFill]; [[NSBezierPath bezierPathWithRoundedRect:rect(x,y,w,h) xRadius:r yRadius:r] fill];
+}
+static void label(NSString *str,double x,double y,double size,int c){
+ NSDictionary *a=@{@"NSFont":[NSFont monospacedDigitSystemFontOfSize:size weight:.55],@"NSColor":ink(c)};
+ NSSize s=[str sizeWithAttributes:a];
+ [str drawAtPoint:(NSPoint){x-s.width/2,y-s.height/2} withAttributes:a];
+}
+static void scene(double w){
+ box(0,0,w,30,0x10142e);
+ for(int i=0;i<50;i++){
+  int x=(i*137+701-(int)(game.distance*.08)%701)%701;
+  box(x,8+i*17%21,1,1,i%3?0x756ca8:0xffdbae);
+ }
+ pill(w*.68,5,20,20,10,0xffb777);
+ for(int i=0;i<5;i++)box(w*.68,6+i*2,20,1,0x402650);
+ for(int i=-1;i<w/32+2;i++){
+  double x=i*32-(int)(game.distance*.23)%32;
+  for(int j=0;j<6;j++) box(x+j*3,2,34-j*6,2+j,0x393365);
+ }
+ box(0,0,w,3,0x204657);box(0,2,w,1,0x62edda);
+ for(int i=0;i<w+25;i+=25)box(i-(int)game.distance%25,0,7,1,0x54a6b1);
+ for(int i=0;i<game.count;i++){
+  Rock r=game.rocks[i]; int x=r.x;
+  box(x,3,8,3,0xe04b72);
+  box(x+1,5,4,r.h-2,0xff7863);box(x+2,3+r.h-1,2,2,0xffdf90);
+  box(x+6,5,2,r.h-4,0xffbd76);
+ }
+ int x=42,y=3+(int)game.y,f=game.y?1:((int)(game.distance/14)%2);
+ int mint=0x58f4c5;
+ box(x+5,y,3,3+f,mint);box(x+11,y+1-f,3,3,mint);
+ box(x+3,y+2,11,5,mint);box(x+8,y+4,7,6,mint);
+ box(x,y+5,4,3,mint);box(x-2,y+7,3,2,mint);
+ box(x+9,y+7,10,5,mint);box(x+11,y+12,5,1,mint);
+ box(x+14,y+10,2,2,0x10142e);box(x+16,y+7,3,1,0x207477);
+ box(x+7,y+2,6,2,0xfaffce);box(x+5,y+6,10,2,0xff6479);
+ box(x-4,y+8,10,2,0xff6479);
+ if(state!=1){
+  pill(w/2-49,6,98,19,9,0x181832);
+  label(state==0?@"Tap to run":state==2?@"Resume":@"Try again",w/2,15.5,11,0xffedcd);
+ }
+ pill(w-62,5,59,21,6,0x10142e);
+ label([NSString stringWithFormat:@"%05d",game.score],w-32,15,13,0x99ffe2);
+}
+@interface Runner:NSView
+- (void)tap;
+@end
+static double now(void){
+ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t);
+ return t.tv_sec+t.tv_nsec*1e-9;
+}
+static void refresh(void){
+ [screen setNeedsDisplay:1];[strip setNeedsDisplay:1];
+}
+static void stop(int mode){
+ [timer invalidate];timer=nil;state=mode;refresh();
+}
+@implementation Runner
+- (BOOL)acceptsFirstResponder{return 1;}
+- (NSSize)intrinsicContentSize{return (NSSize){680,30};}
+- (void)drawRect:(NSRect)dirty{
+ double width=[self bounds].size.width;
+ if(self==strip){scene(width);return;}
+ box(0,0,width,212,0x0b0d20);
+ label(@"C O M E T    /    R U N",130,169,18,0x76ffda);
+ label([NSString stringWithFormat:@"BEST   %05d",best],width-99,169,14,0xffbc84);
+ label(@"Touch Bar  or  Space   ·   Jump                     P   ·   Pause",width/2,40,14,0xc9c7ee);
+ NSAffineTransform *t=[NSAffineTransform transform];
+ [t translateXBy:0 yBy:76];[t scaleBy:2];[t concat];scene(width/2);
+}
+- (void)tick:(NSTimer*)sender{
+ double t=now(),span=t-stamp;stamp=t;
+ if(span>.1)span=.1;
+ while(span>0){
+  double dt=span>.008?.008:span;
+  if(!step(&game,dt)){stop(3);return;}
+  span-=dt;
+ }
+ if(game.score>best){
+  best=game.score;
+  [[NSUserDefaults standardUserDefaults] setInteger:best forKey:@"best"];
+ }
+ refresh();
+}
+- (void)tap{
+ if(state==1){game.buffer=.09;return;}
+ if(state!=2)reset(&game);
+ state=1;stamp=now();
+ timer=[NSTimer scheduledTimerWithTimeInterval:1./60 target:self selector:@selector(tick:) userInfo:nil repeats:1];
+ refresh();
+}
+- (void)touchesBeganWithEvent:(NSEvent*)e{[self tap];}
+- (void)mouseDown:(NSEvent*)e{[self tap];}
+- (void)keyDown:(NSEvent*)e{
+ if([e isARepeat])return;
+ switch([e keyCode]){
+ case 49:case 126:[self tap];break;
+ case 35:case 53:if(state==1)stop(2);else if(state==2)[self tap];break;
+ default:[super keyDown:e];
+ }
+}
+@end
+@interface Controller:NSObject
+@end
+@implementation Controller
+- (id)touchBar:(NSTouchBar*)bar makeItemForIdentifier:(NSString*)key{
+ NSCustomTouchBarItem *item=[[NSCustomTouchBarItem alloc]initWithIdentifier:key];
+ strip=[[Runner alloc]initWithFrame:rect(0,0,680,30)];
+ [strip setAllowedTouchTypes:1];
+ [strip setContentHuggingPriority:1 forOrientation:0];
+ [strip setContentCompressionResistancePriority:1 forOrientation:0];
+ [item setView:strip];return item;
+}
+- (void)windowDidResignKey:(id)n{if(state==1)stop(2);}
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(id)a{return 1;}
+- (void)applicationDidFinishLaunching:(id)n{
+ reset(&game);
+ best=(int)[[NSUserDefaults standardUserDefaults] integerForKey:@"best"];
+ window=[[NSWindow alloc]initWithContentRect:rect(0,0,840,212) styleMask:7 backing:2 defer:0];
+ [window setDelegate:(id)self];[window setTitle:@"Comet Run"];
+ screen=[[Runner alloc]initWithFrame:rect(0,0,840,212)];
+ [window setContentView:screen];
+ NSTouchBar *bar=[NSTouchBar new];
+ [bar setDelegate:(id)self];
+ [bar setDefaultItemIdentifiers:@[@"run.comet.track"]];
+ [bar setPrincipalItemIdentifier:@"run.comet.track"];
+ [window setTouchBar:bar];
+ [window center];[window makeKeyAndOrderFront:nil];
+ [window makeFirstResponder:screen];
+ [[NSApplication sharedApplication] activateIgnoringOtherApps:1];
+}
+@end
+static Controller *controller;
+int main(void){@autoreleasepool{
+ NSApplication *app=[NSApplication sharedApplication];
+ [app setActivationPolicy:0];
+ NSMenu *menu=[NSMenu new],*sub=[NSMenu new];
+ [[menu addItemWithTitle:@"Comet Run" action:0 keyEquivalent:@""] setSubmenu:sub];
+ [sub addItemWithTitle:@"Quit Comet Run" action:@selector(terminate:) keyEquivalent:@"q"];
+ [app setMainMenu:menu];
+ controller=[Controller new];[app setDelegate:(id)controller];[app run];
+}return 0;}

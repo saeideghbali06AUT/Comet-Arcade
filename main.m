@@ -1,106 +1,71 @@
-#ifdef CROSS
-#import "API.h"
-#else
 #import <Cocoa/Cocoa.h>
-#endif
 #include <time.h>
-#include "Scores.h"
-#include "Engine.h"
-#include "Drawing.h"
-#include "Catalog.h"
-#define game s.run
-#define state s.mode
 static NSTimer *timer;
 static double stamp;
 static NSWindow *window;
 static NSView *screen,*strip;
-@interface Runner:NSView
-- (void)tap;
-@end
 static double now(void){
  struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t);
  return t.tv_sec+t.tv_nsec*1e-9;
 }
+#include "Scores.h"
+#include "Engine.h"
+#include "Drawing.h"
+#include "Catalog.h"
 #include "Launcher.h"
-static void refresh(void){
- [screen setNeedsDisplay:1];[strip setNeedsDisplay:1];
-}
-static void stop(int mode){
- [timer invalidate];timer=nil;state=mode;refresh();
-}
+#include "Desktop.h"
+#include "Input.h"
+static void refresh(void){screen.needsDisplay=YES;strip.needsDisplay=YES;}
+@interface Runner:NSView
+@end
 @implementation Runner
-- (BOOL)acceptsFirstResponder{return 1;}
-- (NSSize)intrinsicContentSize{return (NSSize){1085,30};}
+- (BOOL)acceptsFirstResponder{return YES;}
+- (NSSize)intrinsicContentSize{return self==strip?NSMakeSize(1085,30):NSMakeSize(960,560);}
 - (void)drawRect:(NSRect)dirty{
- double width=[self bounds].size.width;
- if(self==strip){if(!active)launcher(width);else scene(width);return;}
- box(0,0,width,212,0x0b0d20);
- label(@"C O M E T    /    R U N",130,169,18,0x76ffda);
- label([NSString stringWithFormat:@"BEST   %05d",best],width-99,169,14,0xffbc84);
- label(@"Left tap / ↓   Slide          Right tap / Space   Jump          P   Pause",width/2,40,14,0xc9c7ee);
- NSAffineTransform *t=[NSAffineTransform transform];
- [t translateXBy:0 yBy:76];[t scaleBy:2];[t concat];scene(width/2);
+ if(self==strip)drawBar(self.bounds.size.width);else desktop();
+}
+- (void)sync{
+ if(s.mode==Playing&&!timer){
+ stamp=now();
+ timer=[NSTimer timerWithTimeInterval:1./60 target:screen selector:@selector(tick:) userInfo:nil repeats:YES];
+ [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+ }else if(s.mode!=Playing){[timer invalidate];timer=nil;}
+ refresh();
 }
 - (void)tick:(NSTimer*)sender{
- double t=now(),span=t-stamp;stamp=t;
- if(span>.1)span=.1;
- while(span>0){
-  double dt=span>.008?.008:span;
-  if(!step(&game,dt)){stop(3);return;}
-  span-=dt;
- }
- if(game.score>best){
-  best=game.score;
-  [[NSUserDefaults standardUserDefaults] setInteger:best forKey:@"best"];
- }
- refresh();
+ double t=now();advance(fmin(.1,t-stamp));stamp=t;
+ [self sync];
 }
-- (void)tap{
- if(state==1){game.buffer=.09;return;}
- if(state!=2)reset(&game);
- state=1;stamp=now();
- timer=[NSTimer scheduledTimerWithTimeInterval:1./60 target:self selector:@selector(tick:) userInfo:nil repeats:1];
- refresh();
+- (void)touch:(NSEvent*)e phase:(NSTouchPhase)phase{
+ NSTouch *touch=[[e touchesMatchingPhase:phase inView:self] anyObject];
+ if(!touch||touch.type!=NSTouchTypeDirect)return;
+ NSPoint p=[touch locationInView:self];
+ barInput(p.x,p.y,self.bounds.size.width,phase==NSTouchPhaseMoved);[self sync];
 }
-- (void)touchesBeganWithEvent:(NSEvent*)e{
- NSTouch *touch=[[e touchesMatchingPhase:1 inView:self] anyObject];
- if(!active && touch){menuTap([touch locationInView:self].x,self.bounds.size.width);if(active)[self tap];else refresh();return;}
- if(state==1 && touch && [touch locationInView:self].x<[self bounds].size.width/2)
-  duck(&game);
- else [self tap];
-}
-- (void)mouseDown:(NSEvent*)e{if(self!=strip)[self tap];}
-- (void)keyDown:(NSEvent*)e{
- if([e isARepeat])return;
- switch([e keyCode]){
- case 125:if(state==1)duck(&game);break;
- case 49:case 126:[self tap];break;
- case 35:case 53:if(state==1)stop(2);else if(state==2)[self tap];break;
- default:[super keyDown:e];
- }
-}
+- (void)touchesBeganWithEvent:(NSEvent*)e{[self touch:e phase:NSTouchPhaseBegan];}
+- (void)touchesMovedWithEvent:(NSEvent*)e{[self touch:e phase:NSTouchPhaseMoved];}
+- (void)mouseDown:(NSEvent*)e{if(self==screen){mouse([self convertPoint:e.locationInWindow fromView:nil],false);[self sync];}}
+- (void)mouseDragged:(NSEvent*)e{if(self==screen){mouse([self convertPoint:e.locationInWindow fromView:nil],true);[self sync];}}
+- (void)keyDown:(NSEvent*)e{keyboard(e);[self sync];}
 @end
-@interface Controller:NSObject
+@interface Controller:NSObject<NSWindowDelegate,NSApplicationDelegate,NSTouchBarDelegate>
 @end
 @implementation Controller
 #include "TouchBar.h"
-- (void)windowDidResignKey:(id)n{if(state==1)stop(2);}
-- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(id)a{return 1;}
-- (void)applicationDidFinishLaunching:(id)n{
- reset(&game);
- best=(int)[[NSUserDefaults standardUserDefaults] integerForKey:@"best"];
- window=[[NSWindow alloc]initWithContentRect:rect(0,0,840,212) styleMask:7 backing:2 defer:0];
- [window setDelegate:(id)self];[window setTitle:@"Comet Run"];
- screen=[[Runner alloc]initWithFrame:rect(0,0,840,212)];
- [window setContentView:screen];
+- (void)windowDidResignKey:(NSNotification*)n{pauseGame();[(Runner*)screen sync];}
+- (void)applicationWillResignActive:(NSNotification*)n{[self windowDidResignKey:n];}
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)a{return YES;}
+- (void)applicationDidFinishLaunching:(NSNotification*)n{
+ motion=![NSUserDefaults.standardUserDefaults boolForKey:@"still"];
+ window=[[NSWindow alloc]initWithContentRect:rect(0,0,960,560) styleMask:7 backing:2 defer:NO];
+ window.delegate=self;window.title=@"Comet Arcade";
+ screen=[[Runner alloc]initWithFrame:rect(0,0,960,560)];
+ window.contentView=screen;
  NSTouchBar *bar=[NSTouchBar new];
- [bar setDelegate:(id)self];
- [bar setDefaultItemIdentifiers:@[@"run.comet.track"]];
- [bar setPrincipalItemIdentifier:@"run.comet.track"];
- [window setTouchBar:bar];
- [window center];[window makeKeyAndOrderFront:nil];
- [window makeFirstResponder:screen];
- [[NSApplication sharedApplication] activateIgnoringOtherApps:1];
+ bar.delegate=self;bar.defaultItemIdentifiers=@[@"run.comet.track"];
+ bar.principalItemIdentifier=@"run.comet.track";window.touchBar=bar;
+ [window center];[window makeKeyAndOrderFront:nil];[window makeFirstResponder:screen];
+ [NSApp activateIgnoringOtherApps:YES];
 }
 @end
 static Controller *controller;
@@ -108,8 +73,8 @@ int main(void){@autoreleasepool{
  NSApplication *app=[NSApplication sharedApplication];
  [app setActivationPolicy:0];
  NSMenu *menu=[NSMenu new],*sub=[NSMenu new];
- [[menu addItemWithTitle:@"Comet Run" action:0 keyEquivalent:@""] setSubmenu:sub];
- [sub addItemWithTitle:@"Quit Comet Run" action:@selector(terminate:) keyEquivalent:@"q"];
+ [[menu addItemWithTitle:@"Comet Arcade" action:0 keyEquivalent:@""] setSubmenu:sub];
+ [sub addItemWithTitle:@"Quit Comet Arcade" action:@selector(terminate:) keyEquivalent:@"q"];
  [app setMainMenu:menu];
  controller=[Controller new];[app setDelegate:(id)controller];[app run];
 }return 0;}

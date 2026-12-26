@@ -6,5 +6,6 @@
 #include "games/Blast.h"
 #include "games/Rush.h"
 #include "games/Mayhem.h"
-static const Title *titles[]={&run,&rally,&hopper,&serpent,&defense,&blast,&rush,&mayhem};
+#include "games/Dash.h"
+static const Title *titles[]={&run,&rally,&hopper,&serpent,&defense,&blast,&rush,&mayhem,&dash};
 enum {Count=sizeof titles/sizeof *titles};

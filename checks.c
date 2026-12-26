@@ -17,6 +17,7 @@ launch(&defense);s.n=1;s.a[0]=(Object){27,15,0,1};advance(.008);assert(s.score==
 launch(&blast);s.x=s.a[0].x-15;s.y=s.a[0].y;advance(.008);assert(s.score==1&&s.dx<0);s.x=12;s.y=s.target;advance(.008);assert(s.dx>280);s.dx=-300;s.x=12;s.y=2;advance(.008);assert(s.mode==Lost);
 launch(&rush);input(Tap,s.x,0);assert(s.score==1&&lifetime()<2.2);double old=s.x;advance(.01);assert(old!=s.x);advance(8);assert(s.mode==Lost);
 launch(&mayhem);old=s.x;input(Tap,s.x,0);advance(.05);assert(s.x!=old&&s.y>0&&s.score==1&&lifetime()<2.2);advance(8);assert(s.mode==Lost);
+launch(&dash);s.a[0].x=42;s.y=10;advance(.01);assert(s.score==1&&tempo()>148);s.a[1].x=50;s.y=0;advance(.008);assert(s.mode==Lost);
  // cases
  for(int i=0;i<Count;i++){
  launch(titles[i]);advance(.02);pauseGame();Session saved=s;input(Tap,1,1);advance(2);assert(!memcmp(&saved,&s,sizeof s));

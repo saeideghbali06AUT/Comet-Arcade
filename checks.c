@@ -1,0 +1,27 @@
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+static int records[256];
+static int readScore(const char *key){return records[(unsigned char)*key];}
+static void writeScore(const char *key,int v){records[(unsigned char)*key]=v;}
+#include "Engine.h"
+#define box(...) ((void)0)
+#define sprite(...) ((void)0)
+#include "Catalog.h"
+int main(void){
+ launch(&rally);s.x=13;s.dx=-260;advance(.008);assert(s.score==1&&s.dx>260);
+ s.x=12;s.dx=-300;s.y=2;s.target=25;advance(.008);assert(s.mode==Lost);
+ // cases
+ for(int i=0;i<Count;i++){
+ launch(titles[i]);advance(.02);pauseGame();Session saved=s;input(Tap,1,1);advance(2);assert(!memcmp(&saved,&s,sizeof s));
+ resumeGame();advance(.01);assert(s.time>saved.time);
+ s.score=s.run.score=71+i;advance(.001);cleanup();launch(titles[i]);assert(best==71+i);
+ s.mode=Lost;restart();assert(s.mode==Playing&&!s.score&&!s.time);
+ for(int j=0;j<20000;j++){
+ if(s.mode==Lost)restart();
+ if(!(j%19))input(rand()%7,rand()%500,rand()%30);
+ advance(.016);active->render(500);
+ }
+ puts(active->name);
+ }
+}

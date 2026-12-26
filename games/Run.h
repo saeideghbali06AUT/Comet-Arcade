@@ -1,3 +1,4 @@
+#ifdef __OBJC__
 static void scene(double w){
 Game game=s.run;int state=s.mode;
  if(w<1)return;
@@ -82,6 +83,9 @@ Game game=s.run;int state=s.mode;
  pill(w-62,5,59,21,6,0x10142e);
  label([NSString stringWithFormat:@"%05d",game.score],w-32,15,13,0x99ffe2);
 }
+#else
+static void scene(double w){}
+#endif
 static void runInit(void){reset(&s.run);}
 static void runUpdate(double dt){if(!step(&s.run,dt))s.mode=Lost;s.score=s.run.score;}
 static void runInput(enum Action a,double x,double y){

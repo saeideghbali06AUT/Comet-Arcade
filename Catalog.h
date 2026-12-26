@@ -1,3 +1,4 @@
 #include "games/Run.h"
-static const Title *titles[]={&run};
+#include "games/Rally.h"
+static const Title *titles[]={&run,&rally};
 enum {Count=sizeof titles/sizeof *titles};

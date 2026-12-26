@@ -13,6 +13,7 @@ typedef struct {
  Object a[160];
 } Session;
 static Session s;
+static double clamp(double x,double lo,double hi){return fmax(lo,fmin(hi,x));}
 typedef struct {
  const char *name,*key,*help;
  int color; unsigned long long icon;

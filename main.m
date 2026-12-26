@@ -7,7 +7,7 @@
 #include "Scores.h"
 #include "Engine.h"
 #include "Drawing.h"
-#include "games/Run.h"
+#include "Catalog.h"
 #define game s.run
 #define state s.mode
 static NSTimer *timer;
@@ -21,6 +21,7 @@ static double now(void){
  struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t);
  return t.tv_sec+t.tv_nsec*1e-9;
 }
+#include "Launcher.h"
 static void refresh(void){
  [screen setNeedsDisplay:1];[strip setNeedsDisplay:1];
 }
@@ -32,7 +33,7 @@ static void stop(int mode){
 - (NSSize)intrinsicContentSize{return (NSSize){1085,30};}
 - (void)drawRect:(NSRect)dirty{
  double width=[self bounds].size.width;
- if(self==strip){scene(width);return;}
+ if(self==strip){if(!active)launcher(width);else scene(width);return;}
  box(0,0,width,212,0x0b0d20);
  label(@"C O M E T    /    R U N",130,169,18,0x76ffda);
  label([NSString stringWithFormat:@"BEST   %05d",best],width-99,169,14,0xffbc84);
@@ -63,6 +64,7 @@ static void stop(int mode){
 }
 - (void)touchesBeganWithEvent:(NSEvent*)e{
  NSTouch *touch=[[e touchesMatchingPhase:1 inView:self] anyObject];
+ if(!active && touch){menuTap([touch locationInView:self].x,self.bounds.size.width);if(active)[self tap];else refresh();return;}
  if(state==1 && touch && [touch locationInView:self].x<[self bounds].size.width/2)
   duck(&game);
  else [self tap];
@@ -81,15 +83,7 @@ static void stop(int mode){
 @interface Controller:NSObject
 @end
 @implementation Controller
-- (id)touchBar:(NSTouchBar*)bar makeItemForIdentifier:(NSString*)key{
- NSCustomTouchBarItem *item=[[NSCustomTouchBarItem alloc]initWithIdentifier:key];
- strip=[[Runner alloc]initWithFrame:rect(0,0,1085,30)];
- // Prefer the hardware width and let Auto Layout subtract system controls.
- [strip setAllowedTouchTypes:1];
- [strip setContentHuggingPriority:1 forOrientation:0];
- [strip setContentCompressionResistancePriority:250 forOrientation:0];
- [item setView:strip];return item;
-}
+#include "TouchBar.h"
 - (void)windowDidResignKey:(id)n{if(state==1)stop(2);}
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(id)a{return 1;}
 - (void)applicationDidFinishLaunching:(id)n{

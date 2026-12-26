@@ -23,3 +23,6 @@ static int mixRGB(int a,int b,double t){
  }
  return color;
 }
+static void sprite(unsigned long long bits,double x,double y,double scale,int color){
+ for(int i=0;i<64;i++)if((bits>>i)&1)box(x+(7-i%8)*scale,y+i/8*scale,scale,scale,color);
+}

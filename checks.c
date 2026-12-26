@@ -11,6 +11,7 @@ static void writeScore(const char *key,int v){records[(unsigned char)*key]=v;}
 int main(void){
  launch(&rally);s.x=13;s.dx=-260;advance(.008);assert(s.score==1&&s.dx>260);
  s.x=12;s.dx=-300;s.y=2;s.target=25;advance(.008);assert(s.mode==Lost);
+launch(&hopper);s.a[0]=(Object){38.1,15};advance(.008);assert(s.score==1&&gap()<9);s.a[1]=(Object){48,5};advance(.008);assert(s.mode==Lost);
  // cases
  for(int i=0;i<Count;i++){
  launch(titles[i]);advance(.02);pauseGame();Session saved=s;input(Tap,1,1);advance(2);assert(!memcmp(&saved,&s,sizeof s));

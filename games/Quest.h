@@ -25,10 +25,10 @@ static void travel(double d) {
   for (int i = 0; i < 7; i++) {
     Object *p = s.a + i;
     p->x -= strideSpeed() * d;
-    if (p->x < -80)
+    if (p->x < -85)
       *p = island(s.n++, p->x + 700);
     double offset = 50 - p->x;
-    if (offset < 0 || offset > 77)
+    if (offset < 0 || offset > 84)
       continue;
     if (old >= p->y && s.y <= p->y) {
       s.y = p->y;
@@ -39,7 +39,7 @@ static void travel(double d) {
         s.score++;
       }
     }
-    if (p->v && fabs(offset - 63) < 6 && s.y < p->y + 5)
+    if (p->v && fabs(offset - 74) < 6 && s.y < p->y + 5)
       s.mode = Lost;
   }
   if (s.y < 0)
@@ -48,12 +48,12 @@ static void travel(double d) {
 static void ruins(double w) {
   for (int i = 0; i < 7; i++) {
     Object p = s.a[i];
-    box(p.x, 0, 77, p.y, 0x605082);
-    box(p.x, p.y - 2, 77, 2, active->color);
+    box(p.x, 0, 84, p.y, 0x605082);
+    box(p.x, p.y - 2, 84, 2, active->color);
     for (int j = 0; j < 5; j++)
       box(p.x + j * 15, 0, 2, p.y - 2, 0x33274a);
     if (p.v)
-      sprite(0x24427e5aff, p.x + 59, p.y, 1, 0xff5444);
+      sprite(0x24427e5aff, p.x + 70, p.y, 1, 0xff5444);
     if (!p.kind)
       box(p.x + 22, p.y + 4, 3, 5, 0xffda57);
   }

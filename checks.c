@@ -10,6 +10,8 @@ static void writeScore(const char *key, int v) {
 #define box(...) ((void)0)
 #define sprite(...) ((void)0)
 #include "Catalog.h"
+#include "Launcher.h"
+#include "Input.h"
 int main(void) {
   launch(&rally);
   s.x = 13;
@@ -90,12 +92,35 @@ int main(void) {
   assert(s.score == 1 && strideSpeed() > 91);
   advance(2);
   assert(s.mode == Lost);
-  // cases
+  for (int width = 360; width <= 1085; width += 25) {
+    cleanup();
+    selection = 0;
+    barInput(width - 10, 15, width, false);
+    assert(selection == 1);
+    barInput(10, 15, width, false);
+    assert(selection == 0);
+    barInput(34 + (slots(width) / 2 + .5) * (width - 68) / slots(width), 15,
+             width, false);
+    assert(active == &run);
+    barInput(5, 15, width, false);
+    assert(s.run.slide > 0);
+    barInput(width - 50, 15, width, false);
+    assert(s.mode == Paused);
+    barInput(width - 50, 15, width, false);
+    assert(s.mode == Playing);
+    barInput(width - 10, 15, width, false);
+    assert(!s.run.slide);
+    barInput(width - 90, 15, width, false);
+    assert(!active);
+  }
   for (int i = 0; i < Count; i++) {
+    for (int k = 0; k < i; k++)
+      assert(strcmp(titles[i]->key, titles[k]->key));
     launch(titles[i]);
     advance(.02);
     pauseGame();
-    Session saved = s;
+    Session saved;
+    memcpy(&saved, &s, sizeof s);
     input(Tap, 1, 1);
     advance(2);
     assert(!memcmp(&saved, &s, sizeof s));
@@ -105,6 +130,8 @@ int main(void) {
     s.score = s.run.score = 71 + i;
     advance(.001);
     cleanup();
+    for (int k = 0; k < i; k++)
+      assert(strcmp(titles[i]->key, titles[k]->key));
     launch(titles[i]);
     assert(best == 71 + i);
     s.mode = Lost;

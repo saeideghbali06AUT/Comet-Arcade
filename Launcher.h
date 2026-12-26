@@ -19,6 +19,7 @@ static void menuTap(double x, double w) {
     launch(titles[selection]);
   }
 }
+#ifdef __OBJC__
 static void launcher(double w) {
   int n = slots(w);
   double width = (w - 68) / n;
@@ -36,3 +37,4 @@ static void launcher(double w) {
     label(@(t->name), x + width / 2 + 10, 15, 11, t->color);
   }
 }
+#endif

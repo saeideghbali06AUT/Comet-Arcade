@@ -33,6 +33,7 @@ static void barInput(double x, double y, double w, bool drag) {
     input(drag ? Drag : Tap, clamp(500 * x / field, 0, 499.99),
           clamp(y, 0, 30));
 }
+#ifdef __OBJC__
 static void animations(void) {
   motion = !motion;
   [NSUserDefaults.standardUserDefaults setBool:!motion forKey:@"still"];
@@ -84,3 +85,4 @@ static void keyboard(NSEvent *e) {
   } else if (k >= 123 && k <= 125)
     input(k == 123 ? Left : k == 124 ? Right : Down, 0, 0);
 }
+#endif

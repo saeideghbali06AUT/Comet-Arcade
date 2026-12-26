@@ -1,4 +1,4 @@
-#ifdef __OBJC__
+#if defined(__OBJC__) && !defined(HEADLESS)
 static void scene(double w) {
   Game game = s.run;
   int state = s.mode;

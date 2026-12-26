@@ -29,21 +29,43 @@ static void label(NSString *str,double x,double y,double size,int c){
  [str drawAtPoint:(NSPoint){x-s.width/2,y-s.height/2} withAttributes:a];
 }
 static void scene(double w){
- box(0,0,w,30,0x10142e);
- for(int i=0;i<50;i++){
-  int x=(i*137+701-(int)(game.distance*.08)%701)%701;
-  box(x,8+i*17%21,1,1,i%3?0x756ca8:0xffdbae);
+ if(w<1)return;
+ enum Phase p=phase(game.score);
+ static const int sky[]={0x10142e,0x93669b,0x48acf0,0x7a4279,0x191339};
+ static const int horizon[]={0x26204d,0xffac79,0x9ce8f9,0xff8468,0x342461};
+ static const int ridge[]={0x393365,0x604675,0x317a95,0x633665,0x453072};
+ int span=(int)w+48;
+ box(0,0,w,30,sky[p]);box(0,0,w,15,horizon[p]);
+ if(p==Night || p==Meteors){
+  for(int i=0;i<w/14;i++){
+   int x=(i*137+span-(int)(game.distance*.08)%span)%span;
+   box(x,10+i*17%19,1,1,i%3?0x928aca:0xffdbae);
+  }
+  pill(w*.68,13,14,14,7,0xffedbe);
+  pill(w*.68+4,16,12,12,6,sky[p]);
+  if(p==Meteors)for(int i=0;i<4;i++){
+   int offset=((int)(game.distance*.72)+i*span/4)%span;
+   int x=span-offset-25,y=26-offset%165/12;
+   box(x+8,y+2,9,1,0x9365ba);box(x+3,y+1,7,1,0xff988c);
+   box(x,y,3,2,0xfff5cb);
+  }
+ }else{
+  pill(w*.68,p==Day?11:4,17,17,8,0xffef91);
+  for(int i=0;i<w/135+1;i++){
+   int x=(i*151+span-(int)(game.distance*.14)%span)%span-40;
+   int y=17+i*7%8,c=p==Day?0xe6fafc:0xffc597;
+   box(x,y,30,2,c);box(x+6,y+2,15,2,c);box(x+10,y+4,7,1,c);
+  }
  }
- pill(w*.68,5,20,20,10,0xffb777);
- for(int i=0;i<5;i++)box(w*.68,6+i*2,20,1,0x402650);
  for(int i=-1;i<w/32+2;i++){
   double x=i*32-(int)(game.distance*.23)%32;
-  for(int j=0;j<6;j++) box(x+j*3,2,34-j*6,2+j,0x393365);
+  for(int j=0;j<6;j++) box(x+j*3,2,34-j*6,2+j,ridge[p]);
  }
  box(0,0,w,3,0x204657);box(0,2,w,1,0x62edda);
  for(int i=0;i<w+25;i+=25)box(i-(int)game.distance%25,0,7,1,0x54a6b1);
  for(int i=0;i<game.count;i++){
   Rock r=game.rocks[i]; int x=r.x;
+  if(x>w || x < -9)continue;
   box(x,3,8,3,0xe04b72);
   box(x+1,5,4,r.h-2,0xff7863);box(x+2,3+r.h-1,2,2,0xffdf90);
   box(x+6,5,2,r.h-4,0xffbd76);
@@ -79,7 +101,7 @@ static void stop(int mode){
 }
 @implementation Runner
 - (BOOL)acceptsFirstResponder{return 1;}
-- (NSSize)intrinsicContentSize{return (NSSize){680,30};}
+- (NSSize)intrinsicContentSize{return (NSSize){1085,30};}
 - (void)drawRect:(NSRect)dirty{
  double width=[self bounds].size.width;
  if(self==strip){scene(width);return;}
@@ -127,10 +149,11 @@ static void stop(int mode){
 @implementation Controller
 - (id)touchBar:(NSTouchBar*)bar makeItemForIdentifier:(NSString*)key{
  NSCustomTouchBarItem *item=[[NSCustomTouchBarItem alloc]initWithIdentifier:key];
- strip=[[Runner alloc]initWithFrame:rect(0,0,680,30)];
+ strip=[[Runner alloc]initWithFrame:rect(0,0,1085,30)];
+ // Prefer the hardware width and let Auto Layout subtract system controls.
  [strip setAllowedTouchTypes:1];
  [strip setContentHuggingPriority:1 forOrientation:0];
- [strip setContentCompressionResistancePriority:1 forOrientation:0];
+ [strip setContentCompressionResistancePriority:250 forOrientation:0];
  [item setView:strip];return item;
 }
 - (void)windowDidResignKey:(id)n{if(state==1)stop(2);}

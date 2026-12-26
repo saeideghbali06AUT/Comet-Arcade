@@ -2,11 +2,11 @@
 typedef struct { double x; int h; } Rock;
 typedef struct {
  double distance,y,v,buffer;
- Rock rocks[6];
+ Rock rocks[12];
  int count,score;
 } Game;
 static void reset(Game *g){
- *g=(Game){.rocks={{270,7}},.count=1};
+ *g=(Game){.rocks={{270,7},{450,8},{653,6},{816,9},{997,7},{1190,8}},.count=6};
 }
 static int step(Game *g,double dt){
  double speed=151+g->distance*.013;
@@ -29,7 +29,13 @@ static int step(Game *g,double dt){
   for(int i=0;i<g->count;i++)g->rocks[i]=g->rocks[i+1];
  }
  double last=g->rocks[g->count-1].x;
- if(last<600 && g->count<6)
+ if(last<1100 && g->count<12)
   g->rocks[g->count++]=(Rock){last+speed*(.94+(rand()%55)*.01),6+rand()%4};
  return 1;
+}
+
+enum Phase { Night, Dawn, Day, Sunset, Meteors };
+static enum Phase phase(int score){
+ int n=score%40;
+ return n<7?Night:n<10?Dawn:n<25?Day:n<30?Sunset:Meteors;
 }

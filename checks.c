@@ -13,6 +13,7 @@ int main(void){
  s.x=12;s.dx=-300;s.y=2;s.target=25;advance(.008);assert(s.mode==Lost);
 launch(&hopper);s.a[0]=(Object){38.1,15};advance(.008);assert(s.score==1&&gap()<9);s.a[1]=(Object){48,5};advance(.008);assert(s.mode==Lost);
 launch(&serpent);s.x=9;s.y=2;advance(.24);assert(s.n==5&&interval()<.23);input(Up,0,0);advance(.7);assert(s.mode==Lost);
+launch(&defense);s.n=1;s.a[0]=(Object){27,15,0,1};advance(.008);assert(s.score==1&&invasion()>48);s.a[0].x=20;advance(.008);assert(s.mode==Lost);
  // cases
  for(int i=0;i<Count;i++){
  launch(titles[i]);advance(.02);pauseGame();Session saved=s;input(Tap,1,1);advance(2);assert(!memcmp(&saved,&s,sizeof s));

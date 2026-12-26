@@ -28,38 +28,56 @@ static void label(NSString *str,double x,double y,double size,int c){
  NSSize s=[str sizeWithAttributes:a];
  [str drawAtPoint:(NSPoint){x-s.width/2,y-s.height/2} withAttributes:a];
 }
+static int mixRGB(int a,int b,double t){
+ int color=0;
+ for(int k=0;k<=16;k+=8){
+  int u=(a>>k)&255,v=(b>>k)&255;
+  color|=(int)(u+(v-u)*t+.5)<<k;
+ }
+ return color;
+}
 static void scene(double w){
  if(w<1)return;
- enum Phase p=phase(game.score);
+ enum Phase p=phase(game.score),q=(p+4)%5;
+ double t=blend(&game);
+ double night=(q==Night||q==Meteors)*(1-t)+(p==Night||p==Meteors)*t;
+ double shower=(q==Meteors)*(1-t)+(p==Meteors)*t;
+ double daylight=(q==Day)*(1-t)+(p==Day)*t;
  static const int sky[]={0x10142e,0x93669b,0x48acf0,0x7a4279,0x191339};
  static const int horizon[]={0x26204d,0xffac79,0x9ce8f9,0xff8468,0x342461};
  static const int ridge[]={0x393365,0x604675,0x317a95,0x633665,0x453072};
  int span=(int)w+48;
- box(0,0,w,30,sky[p]);box(0,0,w,15,horizon[p]);
- if(p==Night || p==Meteors){
+ int top=mixRGB(sky[q],sky[p],t),low=mixRGB(horizon[q],horizon[p],t);
+ int hills=mixRGB(ridge[q],ridge[p],t);
+ box(0,0,w,30,top);box(0,0,w,15,low);
+ if(night>0){
   for(int i=0;i<w/14;i++){
    int x=(i*137+span-(int)(game.distance*.08)%span)%span;
-   box(x,10+i*17%19,1,1,i%3?0x928aca:0xffdbae);
+   int y=10+i*17%19;
+   box(x,y,1,1,mixRGB(y<15?low:top,i%3?0x928aca:0xffdbae,night));
   }
-  pill(w*.68,13,14,14,7,0xffedbe);
-  pill(w*.68+4,16,12,12,6,sky[p]);
-  if(p==Meteors)for(int i=0;i<4;i++){
-   int offset=((int)(game.distance*.72)+i*span/4)%span;
-   int x=span-offset-25,y=26-offset%165/12;
-   box(x+8,y+2,9,1,0x9365ba);box(x+3,y+1,7,1,0xff988c);
-   box(x,y,3,2,0xfff5cb);
-  }
- }else{
-  pill(w*.68,p==Day?11:4,17,17,8,0xffef91);
+  pill(w*.48,15,13,13,6.5,mixRGB(top,0xffedbe,night));
+  pill(w*.48+4,18,11,11,5.5,top);
+ }
+ if(shower>0)for(int i=0;i<4;i++){
+  int offset=((int)(game.distance*.72)+i*span/4)%span;
+  int x=span-offset-25,y=26-offset%165/14;
+  box(x+8,y+2,9,1,mixRGB(top,0x9365ba,shower));
+  box(x+3,y+1,7,1,mixRGB(top,0xff988c,shower));
+  box(x,y,3,2,mixRGB(top,0xfff5cb,shower));
+ }
+ if(night<1){
+  pill(w*.68,4+7*daylight-22*night,17,17,8,0xffef91);
+  int c=mixRGB(mixRGB(0xffc597,0xe6fafc,daylight),top,night);
   for(int i=0;i<w/135+1;i++){
    int x=(i*151+span-(int)(game.distance*.14)%span)%span-40;
-   int y=17+i*7%8,c=p==Day?0xe6fafc:0xffc597;
+   int y=17+i*7%8;
    box(x,y,30,2,c);box(x+6,y+2,15,2,c);box(x+10,y+4,7,1,c);
   }
  }
  for(int i=-1;i<w/32+2;i++){
   double x=i*32-(int)(game.distance*.23)%32;
-  for(int j=0;j<6;j++) box(x+j*3,2,34-j*6,2+j,ridge[p]);
+  for(int j=0;j<6;j++) box(x+j*3,2,34-j*6,2+j,hills);
  }
  box(0,0,w,3,0x204657);box(0,2,w,1,0x62edda);
  for(int i=0;i<w+25;i+=25)box(i-(int)game.distance%25,0,7,1,0x54a6b1);

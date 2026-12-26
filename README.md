@@ -13,3 +13,4 @@ Run the physics tests with `cc test.c -o /tmp/comet-test && /tmp/comet-test`. Ph
 ## Touch Bar and sky events
 
 The track stretches to the space macOS offers beside the Control Strip. Each 40-point cycle starts at night. Dawn arrives at 7, daylight at 10, sunset at 25 and a meteor shower at 30. Meteors are scenery and cannot hurt the runner.
+Each sky transition takes two seconds of play and freezes when paused.

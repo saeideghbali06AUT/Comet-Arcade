@@ -1,0 +1,22 @@
+name: Apple Silicon build
+on:
+  push:
+    branches: [feature/comet-arcade]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash Build.command
+      - run: xcrun clang -fobjc-arc -framework Cocoa RenderTest.m -o "$RUNNER_TEMP/render" && "$RUNNER_TEMP/render"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Comet-Arcade
+          path: |
+            dist/Comet-Arcade-arm64.zip
+            dist/Preview.png
